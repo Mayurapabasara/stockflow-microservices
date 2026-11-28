@@ -1,12 +1,118 @@
 groups:
   - name: stockflow-availability
     rules:
-      - alert: TargetDown
-        expr: up == 0
-        for: 1m
+      - alert: StockFlowServiceDown
+        expr: up{job="stockflow-spring"} == 0
+        for: 2m
         labels:
           severity: critical
         annotations:
-          summary: "Prometheus target is unavailable"
-          description: "{{ $labels.job }} target {{ $labels.instance }} has been down for more than one minute."
+          summary: "StockFlow service {{ $labels.service }} is down"
+          description: "Prometheus has been unable to scrape {{ $labels.instance }} for more than two minutes."
+
+      - alert: KafkaExporterDown
+        expr: up{job="kafka-exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kafka exporter is unavailable"
+          description: "Kafka visibility has been unavailable for more than two minutes."
+
+  - name: stockflow-http
+    rules:
+      - alert: HighHttpFiveHundredRate
+        expr: |
+          (
+            sum by (service) (rate(http_server_requests_seconds_count{job="stockflow-spring",status=~"5.."}[5m]))
+            /
+            clamp_min(sum by (service) (rate(http_server_requests_seconds_count{job="stockflow-spring"}[5m])), 0.001)
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 5xx rate on {{ $labels.service }}"
+          description: "More than 5% of requests have returned 5xx responses for ten minutes."
+
+      - alert: HighHttpLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (service, le) (rate(http_server_requests_seconds_bucket{job="stockflow-spring"}[5m]))
+          ) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP latency on {{ $labels.service }}"
+          description: "The 95th percentile response time has exceeded two seconds for ten minutes."
+
+  - name: stockflow-jvm
+    rules:
+      - alert: JvmHeapNearlyFull
+        expr: |
+          (
+            sum by (service, instance) (jvm_memory_used_bytes{job="stockflow-spring",area="heap"})
+            /
+            clamp_min(sum by (service, instance) (jvm_memory_max_bytes{job="stockflow-spring",area="heap"}), 1)
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM heap pressure on {{ $labels.service }}"
+          description: "Heap usage on {{ $labels.instance }} has exceeded 85% for ten minutes."
+
+      - alert: HighProcessCpu
+        expr: process_cpu_usage{job="stockflow-spring"} > 0.85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.service }}"
+          description: "The JVM process on {{ $labels.instance }} has used more than 85% CPU for fifteen minutes."
+
+      - alert: HikariPoolNearCapacity
+        expr: |
+          (
+            hikaricp_connections_active{job="stockflow-spring"}
+            /
+            clamp_min(hikaricp_connections_max{job="stockflow-spring"}, 1)
+          ) > 0.90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database pool near capacity on {{ $labels.service }}"
+          description: "More than 90% of the Hikari connection pool is active for five minutes."
+
+  - name: stockflow-kafka
+    rules:
+      - alert: KafkaNoBrokers
+        expr: kafka_brokers{job="kafka-exporter"} < 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kafka has no available brokers"
+          description: "Kafka exporter has reported zero brokers for more than two minutes."
+
+      - alert: KafkaConsumerLagHigh
+        expr: sum by (consumergroup, topic) (kafka_consumergroup_lag{job="kafka-exporter"}) > 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka consumer lag is high"
+          description: "Consumer group {{ $labels.consumergroup }} is more than 1,000 messages behind on {{ $labels.topic }}."
+
+      - alert: KafkaUnderReplicatedPartitions
+        expr: sum(kafka_topic_partition_under_replicated_partition{job="kafka-exporter"}) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kafka has under-replicated partitions"
+          description: "One or more Kafka partitions have been under-replicated for five minutes."
 

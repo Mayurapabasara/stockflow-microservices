@@ -1,13 +1,73 @@
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    environment: local
+    system: stockflow
 
 rule_files:
   - /etc/prometheus/alert-rules.yml
 
 scrape_configs:
   - job_name: prometheus
+    metrics_path: /metrics
     static_configs:
       - targets:
           - localhost:9090
+
+  - job_name: stockflow-spring
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [discovery-service:8761]
+        labels:
+          service: discovery-service
+          component: infrastructure
+      - targets: [config-server:8888]
+        labels:
+          service: config-server
+          component: infrastructure
+      - targets: [api-gateway:8080]
+        labels:
+          service: api-gateway
+          component: infrastructure
+      - targets: [auth-service:8081]
+        labels:
+          service: auth-service
+          component: domain
+      - targets: [product-service:8082]
+        labels:
+          service: product-service
+          component: domain
+      - targets: [inventory-service:8083]
+        labels:
+          service: inventory-service
+          component: domain
+      - targets: [supplier-service:8084]
+        labels:
+          service: supplier-service
+          component: domain
+      - targets: [purchase-service:8085]
+        labels:
+          service: purchase-service
+          component: domain
+      - targets: [sales-service:8086]
+        labels:
+          service: sales-service
+          component: domain
+      - targets: [notification-service:8087]
+        labels:
+          service: notification-service
+          component: domain
+      - targets: [reporting-service:8088]
+        labels:
+          service: reporting-service
+          component: domain
+
+  - job_name: kafka-exporter
+    static_configs:
+      - targets: [kafka-exporter:9308]
+        labels:
+          service: kafka
+          component: messaging
 
