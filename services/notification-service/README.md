@@ -4,7 +4,7 @@ Consumes inventory low-stock, completed sale, and goods receipt events; stores n
 
 ## Run
 
-Create PostgreSQL database `notification_db` and run `./mvnw spring-boot:run`. Flyway creates the schema. Configure `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` (defaults: local PostgreSQL, postgres/postgres). Authentication uses `JWT_JWK_SET_URI`, default http://localhost:8081/.well-known/jwks.json.
+Create MySQL database `notification_db` and run `./mvnw spring-boot:run`. Flyway creates the schema. Configure `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` (defaults: local MySQL, root/root). Authentication uses `JWT_JWK_SET_URI`, default http://localhost:8081/.well-known/jwks.json.
 
 Email delivery is disabled by default. Set `MAIL_ENABLED=true`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, and `NOTIFICATION_RECIPIENT` to enable it. Current events do not contain customer addresses, so order updates go to operations, once per received order line.
 
@@ -50,6 +50,6 @@ The email worker locks each notification while sending to avoid concurrent sends
 
 ## Verify and Docker
 
-Run `./mvnw verify`. Tests use H2 in PostgreSQL compatibility mode and mocked mail delivery; no emails are sent. They exercise event parsing, deduplication, delivery status, retry, and template escaping. They do not run a live Kafka broker or SMTP server.
+Run `./mvnw verify`. Tests use H2 in MySQL compatibility mode and mocked mail delivery; no emails are sent. They exercise event parsing, deduplication, delivery status, retry, and template escaping. They do not run a live Kafka broker or SMTP server.
 
 Build with `docker build -t stockflow/notification-service .`; expose port 8087 and supply database, Kafka, registry, JWKS, and SMTP settings for your environment.

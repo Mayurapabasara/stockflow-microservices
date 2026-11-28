@@ -1,10 +1,10 @@
 # StockFlow Purchase Service
 
-Manages purchase orders and immutable goods receipts on port 8085. PostgreSQL stores the order and receipt lines; Flyway creates the schema.
+Manages purchase orders and immutable goods receipts on port 8085. MySQL stores the order and receipt lines; Flyway creates the schema.
 
 ## Run
 
-Create database `purchase_db`, then run `./mvnw spring-boot:run`. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for your database (defaults: local PostgreSQL, postgres/postgres). JWT verification uses `JWT_JWK_SET_URI`, defaulting to Auth Service at `http://localhost:8081/.well-known/jwks.json`.
+Create database `purchase_db`, then run `./mvnw spring-boot:run`. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for your database (defaults: local MySQL, root/root). JWT verification uses `JWT_JWK_SET_URI`, defaulting to Auth Service at `http://localhost:8081/.well-known/jwks.json`.
 
 ## API
 
@@ -47,4 +47,4 @@ Each received line emits a GoodsReceivedEvent after database commit with `id`, `
 
 ## Verify and Docker
 
-Run `./mvnw verify`. Tests execute migrations against H2 in PostgreSQL mode and check receipt lifecycle and rollback rules. Build the container with `docker build -t stockflow/purchase-service .`; expose port 8085 and supply the database, Kafka, registry, and JWKS addresses for your environment.
+Run `./mvnw verify`. Tests execute migrations against H2 in MySQL mode and check receipt lifecycle and rollback rules. Build the container with `docker build -t stockflow/purchase-service .`; expose port 8085 and supply the database, Kafka, registry, and JWKS addresses for your environment.

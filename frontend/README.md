@@ -17,7 +17,7 @@ Authentication tokens are stored in `sessionStorage` and refreshed once after an
 
 ## Backend dependencies
 
-Start PostgreSQL, Kafka, the config/discovery infrastructure, the eight domain services, and the API Gateway. Each service accepts `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`; its checked-in default targets the matching local database (`auth_db`, `product_db`, `inventory_db`, `supplier_db`, `purchase_db`, `sales_db`, `notification_db`, or `report_db`).
+Start MySQL 8, Kafka, the config/discovery infrastructure, the eight domain services, and the API Gateway. Each service accepts `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`; its checked-in default targets the matching local database (`auth_db`, `product_db`, `inventory_db`, `supplier_db`, `purchase_db`, `sales_db`, `notification_db`, or `report_db`).
 
 ## Container
 

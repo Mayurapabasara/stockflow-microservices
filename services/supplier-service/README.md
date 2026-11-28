@@ -6,9 +6,9 @@ The supplier service owns supplier records and their product sourcing terms: sup
 
 ```bash
 createdb supplier_db
-export DB_URL=jdbc:postgresql://localhost:5432/supplier_db
-export DB_USERNAME=postgres
-export DB_PASSWORD=postgres
+export DB_URL='jdbc:mysql://localhost:3306/supplier_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+export DB_USERNAME=root
+export DB_PASSWORD=root
 ./mvnw spring-boot:run
 ```
 
@@ -36,14 +36,14 @@ All supplier APIs require a bearer token. Creating, changing, and deleting suppl
 ./mvnw verify
 ```
 
-Tests use H2 in PostgreSQL compatibility mode and execute the Flyway migrations.
+Tests use H2 in MySQL compatibility mode and execute the Flyway migrations.
 
 ## Docker
 
 ```bash
 docker build -t stockflow/supplier-service .
 docker run --rm -p 8084:8084 \
-  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/supplier_db \
+  -e 'DB_URL=jdbc:mysql://host.docker.internal:3306/supplier_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC' \
   -e JWT_JWK_SET_URI=http://host.docker.internal:8081/.well-known/jwks.json \
   stockflow/supplier-service
 ```
@@ -53,8 +53,8 @@ docker run --rm -p 8084:8084 \
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SERVER_PORT` | `8084` | HTTP port |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/supplier_db` | PostgreSQL JDBC URL |
-| `DB_USERNAME` / `DB_PASSWORD` | `postgres` / `postgres` | Database credentials |
+| `DB_URL` | `jdbc:mysql://localhost:3306/supplier_db?...` | MySQL JDBC URL |
+| `DB_USERNAME` / `DB_PASSWORD` | `root` / `root` | Database credentials |
 | `JWT_JWK_SET_URI` | `http://localhost:8081/.well-known/jwks.json` | Auth service JWKS endpoint |
 | `PRODUCT_VALIDATION_ENABLED` | `false` | Enables direct Product Service validation |
 | `PRODUCT_SERVICE_URL` | `http://localhost:8082` | Product Service base URL |
