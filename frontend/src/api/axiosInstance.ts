@@ -7,7 +7,7 @@ import { ENDPOINTS } from '../constants/endpoints'
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ||
-  'http://localhost:8080'
+  ''
 
 const ACCESS_TOKEN_KEY = 'stockflow.accessToken'
 const REFRESH_TOKEN_KEY = 'stockflow.refreshToken'
@@ -41,7 +41,7 @@ export function clearAuth() {
 }
 
 export const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_BASE_URL || undefined,
   timeout: 15_000,
   headers: { 'Content-Type': 'application/json' },
 })
