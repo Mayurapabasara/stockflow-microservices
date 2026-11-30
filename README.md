@@ -1,116 +1,75 @@
 # StockFlow
 
-StockFlow is an evolving inventory and supply-chain platform for small and medium-sized businesses. This repository is a Maven/React monorepo. The first increment establishes service discovery, API routing, working Product CRUD, and local infrastructure; it is not a complete ERP implementation.
+StockFlow is an inventory and supply-chain management platform built as a Maven/React monorepo. The system uses Spring Boot microservices, MySQL 8, Kafka, Spring Cloud Gateway, and Eureka service discovery.
 
 ## Architecture
 
 ```text
-React dashboard ──HTTP──> API Gateway ──> Eureka-registered services
-                                       ├── Product Service ──> product MySQL database
-                                       └── future services
+React frontend ──HTTP──> API Gateway ──> Eureka-registered services
+                                      ├── Auth
+                                      ├── Product
+                                      ├── Inventory
+                                      ├── Supplier
+                                      ├── Purchase
+                                      ├── Sales
+                                      ├── Notification
+                                      └── Reporting
 
-Services ──events (planned)──> Apache Kafka
+Services ──events──> Kafka
+Each domain service ──> its own MySQL database
 ```
 
-Services own their data (database-per-service). The initial Product Service uses MySQL and exposes a REST API. Gateway routing uses service IDs resolved through Eureka. Kafka is available locally, but event producers/consumers, authentication, and cross-service workflows are future work.
+The eight domain services own separate databases. Flyway applies each service's schema migrations during startup. Kafka carries product, inventory, purchase, sales, and reporting events between services.
 
-| Service | Initial status |
-| --- | --- |
-| API Gateway | Spring Cloud Gateway routes to Product Service through Eureka |
-| Discovery Service | Netflix Eureka server |
-| Product Service | Validated CRUD API, JPA, Flyway, centralized API errors and tests |
-| Auth, Inventory, Supplier, Purchase, Sales, Notification, Reporting | Buildable Spring Boot service shells |
+## Run the complete local stack
 
-The backend uses Java 21, Spring Boot 3.4, Spring Cloud 2024.0, and Maven. The frontend uses React, Vite, Tailwind CSS, React Router, and Axios. Dependencies are managed centrally in the root Maven POM and frontend package manifest.
+Requirements: Docker Engine with the Compose plugin, at least 8 GB of available memory, and free ports 3000, 3306, 8080, 8761, 8888, and 9092.
 
-## Prerequisites
-
-- JDK 21
-- Maven 3.9+
-- Node.js 20+ and npm
-- Docker with Docker Compose plugin
-
-## Local development
-
-1. Copy `.env.example` to `.env` and set unique local values for every required password. Do not commit `.env`.
-2. Start local dependencies:
-
-   ```sh
-   docker compose up -d
-   ```
-
-3. In separate terminals, start discovery, Product Service, then the gateway:
-
-   ```sh
-   mvn -pl backend/discovery-service spring-boot:run
-   mvn -pl backend/product-service spring-boot:run
-   mvn -pl backend/api-gateway spring-boot:run
-   ```
-
-   Services read database credentials and connection details from environment variables. Export the values from `.env` in the shell or use a compatible environment-file loader. Eureka is at <http://localhost:8761>, the gateway at <http://localhost:8080>, and Swagger UI for Product Service at <http://localhost:8082/swagger-ui/index.html>.
-
-4. Start the dashboard:
-
-   ```sh
-   cd frontend
-   npm ci
-   npm run dev
-   ```
-
-   Vite serves the dashboard at <http://localhost:5173>. During development, `/api` requests are proxied to the gateway.
-
-### Product API
-
-The gateway exposes the product endpoints under `/api/products`:
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/products` | List products |
-| GET | `/api/products/{id}` | Get a product |
-| POST | `/api/products` | Create a product |
-| PUT | `/api/products/{id}` | Replace a product |
-| DELETE | `/api/products/{id}` | Delete a product |
-
-Create/update JSON:
-
-```json
-{
-  "name": "Widget",
-  "sku": "WIDGET-001",
-  "description": "Sample item",
-  "price": 12.50,
-  "quantity": 20,
-  "category": "Accessories"
-}
+```bash
+cp .env.example .env
+docker compose up --build
 ```
 
-Names, SKUs and categories are required; price must be positive and quantity cannot be negative. SKUs are unique. Errors use `application/problem+json`.
+On first startup, Compose builds the frontend and eleven Spring Boot containers, initializes the eight MySQL databases, starts Kafka in local KRaft mode, and applies Flyway migrations.
 
-## Build and test
+- Frontend: <http://localhost:3000>
+- API Gateway: <http://localhost:8080>
+- Eureka dashboard: <http://localhost:8761>
+- Config Server: <http://localhost:8888>
+- MySQL: `localhost:3306`
+- Kafka: `localhost:9092`
 
-From the repository root:
+Keep Compose running while using StockFlow. To stop containers while keeping database contents, press `Ctrl+C` and run `docker compose down`. The MySQL volume persists across restarts.
 
-```sh
-mvn verify
-cd frontend && npm ci && npm run build
+Inspect service status and logs with:
+
+```bash
+docker compose ps
+docker compose logs -f auth-service product-service inventory-service
 ```
 
-`mvn verify` compiles all service modules and runs Product Service unit tests. The GitHub Actions workflow performs the same backend/frontend checks.
+Rebuild a service after changing its source with `docker compose up --build -d product-service` (replace the service name as needed).
 
-## Infrastructure and deployment
+The database initialization script runs only when Compose creates a new `mysql-data` volume. To discard local database contents and initialize from scratch, run `docker compose down --volumes`, then `docker compose up --build`. Removing the volume permanently deletes that local database data.
 
-- `docker-compose.yml` runs local MySQL and Kafka dependencies; applications are started from Maven during development.
-- `infrastructure/kubernetes/` has a starter Product Service Deployment and Service. Configure a real image and Kubernetes Secret before deployment.
-- `infrastructure/azure/README.md` describes the intended Azure Container Apps/AKS, managed database, and messaging direction. Cloud resources are intentionally not provisioned by this starter.
-- `.env.example` documents local configuration names and contains no credentials.
+The example passwords in `.env.example` are for local development only. Change them before exposing the stack outside your machine. If no JWT key pair is configured, Auth generates an ephemeral signing key; tokens become invalid if its container is recreated.
 
-## Development roadmap
+## Local development without Compose-built services
 
-1. Add authenticated users, JWT and role-based authorization in Auth Service.
-2. Expand product/category management and add Flyway-managed data contracts.
-3. Implement Inventory movements, reservations, and low-stock events.
-4. Add supplier, purchase, and sales workflows with Kafka contracts and idempotent consumers.
-5. Add notifications, reporting, and operational dashboards.
-6. Add production observability, resilience, Kubernetes deployment automation, and Azure provisioning.
+You can start the backing dependencies with `docker compose up -d mysql kafka`, then run an individual Spring service from its directory with `./mvnw spring-boot:run`. Start discovery and the API Gateway as well when service discovery and frontend API calls are needed. Run the frontend separately with `cd frontend && npm ci && npm run dev`; Vite serves it at <http://localhost:5173>.
 
-The non-Product services are intentionally shells. There is no production authentication, business logic for those modules, Kafka integration, production-grade observability, or Azure deployment yet.
+## Database design
+
+See [Database Design](docs/database/database-design.md) for database ownership, table relationships, MySQL types, and Flyway initialization details.
+
+## Build and verify
+
+```bash
+./mvnw verify
+cd frontend
+npm ci
+npm run lint
+npm run build
+```
+
+Individual service READMEs contain service-specific configuration. Azure deployment resources and instructions are under [deployment/azure](deployment/azure/README.md).

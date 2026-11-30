@@ -27,10 +27,10 @@ Report endpoints accept optional ISO-8601 `from`, `to`, `productId`, and `wareho
 
 ## Run and configuration
 
-Create PostgreSQL database `report_db`, then run `./mvnw spring-boot:run`. Flyway creates all three read models.
+Create MySQL database `report_db`, then run `./mvnw spring-boot:run`. Flyway creates all three read models.
 
 - `SERVER_PORT`: 8088.
-- `DB_URL`: jdbc:postgresql://localhost:5432/report_db; credentials default to postgres/postgres.
+- `DB_URL`: jdbc:mysql://localhost:3306/report_db; credentials default to root/root.
 - `JWT_JWK_SET_URI`: http://localhost:8081/.well-known/jwks.json.
 - `KAFKA_BOOTSTRAP_SERVERS`: localhost:9092.
 - `KAFKA_ENABLED=false`: disables consumers and topic provisioning.
@@ -44,6 +44,6 @@ Source and DLT topics default to three partitions and one replica. Production DL
 
 ## Verify and Docker
 
-Run `./mvnw verify`. Tests use H2 in PostgreSQL mode and exercise migrations, event parsing, deduplication, out-of-order inventory, filtering, dashboard totals, and CSV export. They do not start a live Kafka broker.
+Run `./mvnw verify`. Tests use H2 in MySQL mode and exercise migrations, event parsing, deduplication, out-of-order inventory, filtering, dashboard totals, and CSV export. They do not start a live Kafka broker.
 
 Build with `docker build -t stockflow/reporting-service .`; expose port 8088 and provide database, Kafka, registry, and JWKS settings.

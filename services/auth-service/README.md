@@ -5,7 +5,7 @@ The authentication service manages users and roles, issues RSA-signed access tok
 ## Requirements
 
 - Java 21
-- PostgreSQL
+- MySQL 8
 - Optional: Config Server and Eureka
 
 ## Run locally
@@ -14,9 +14,9 @@ Create the database and provide credentials if they differ from the development 
 
 ```bash
 createdb auth_db
-export DB_URL=jdbc:postgresql://localhost:5432/auth_db
-export DB_USERNAME=postgres
-export DB_PASSWORD=postgres
+export DB_URL='jdbc:mysql://localhost:3306/auth_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+export DB_USERNAME=root
+export DB_PASSWORD=root
 ./mvnw spring-boot:run
 ```
 
@@ -53,16 +53,16 @@ Only the public key is returned by the JWKS endpoint. Refresh tokens are stored 
 ./mvnw verify
 ```
 
-Tests use an in-memory H2 database and do not require PostgreSQL, Eureka, or Config Server.
+Tests use an in-memory H2 database in MySQL compatibility mode and do not require MySQL, Eureka, or Config Server.
 
 ## Docker
 
 ```bash
 docker build -t stockflow/auth-service .
 docker run --rm -p 8081:8081 \
-  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/auth_db \
-  -e DB_USERNAME=postgres \
-  -e DB_PASSWORD=postgres \
+  -e 'DB_URL=jdbc:mysql://host.docker.internal:3306/auth_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC' \
+  -e DB_USERNAME=root \
+  -e DB_PASSWORD=root \
   stockflow/auth-service
 ```
 
@@ -71,9 +71,9 @@ docker run --rm -p 8081:8081 \
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SERVER_PORT` | `8081` | HTTP port |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/auth_db` | PostgreSQL JDBC URL |
-| `DB_USERNAME` | `postgres` | Database username |
-| `DB_PASSWORD` | `postgres` | Database password |
+| `DB_URL` | `jdbc:mysql://localhost:3306/auth_db?...` | MySQL JDBC URL |
+| `DB_USERNAME` | `root` | Database username |
+| `DB_PASSWORD` | `root` | Database password |
 | `CONFIG_SERVER_URL` | `http://localhost:8888` | Optional Config Server URL |
 | `EUREKA_DEFAULT_ZONE` | `http://localhost:8761/eureka/` | Eureka registry URL |
 | `JWT_ISSUER` | `stockflow-auth-service` | Access-token issuer |

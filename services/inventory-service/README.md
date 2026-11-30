@@ -6,9 +6,9 @@ The inventory service owns warehouse stock, stock reservations, transfers, and t
 
 ```bash
 createdb inventory_db
-export DB_URL=jdbc:postgresql://localhost:5432/inventory_db
-export DB_USERNAME=postgres
-export DB_PASSWORD=postgres
+export DB_URL='jdbc:mysql://localhost:3306/inventory_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+export DB_USERNAME=root
+export DB_PASSWORD=root
 export KAFKA_BOOTSTRAP_SERVERS=localhost:9092
 ./mvnw spring-boot:run
 ```
@@ -52,14 +52,14 @@ Set `KAFKA_LISTENER_AUTO_STARTUP=false` to start the API without consuming event
 ./mvnw verify
 ```
 
-Tests use H2 in PostgreSQL compatibility mode and execute all Flyway migrations. Kafka topic creation and listeners are disabled in test configuration.
+Tests use H2 in MySQL compatibility mode and execute all Flyway migrations. Kafka topic creation and listeners are disabled in test configuration.
 
 ## Docker
 
 ```bash
 docker build -t stockflow/inventory-service .
 docker run --rm -p 8083:8083 \
-  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/inventory_db \
+  -e 'DB_URL=jdbc:mysql://host.docker.internal:3306/inventory_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC' \
   -e KAFKA_BOOTSTRAP_SERVERS=host.docker.internal:9092 \
   -e JWT_JWK_SET_URI=http://host.docker.internal:8081/.well-known/jwks.json \
   stockflow/inventory-service
@@ -70,8 +70,8 @@ docker run --rm -p 8083:8083 \
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SERVER_PORT` | `8083` | HTTP port |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/inventory_db` | PostgreSQL JDBC URL |
-| `DB_USERNAME` / `DB_PASSWORD` | `postgres` / `postgres` | Database credentials |
+| `DB_URL` | `jdbc:mysql://localhost:3306/inventory_db?...` | MySQL JDBC URL |
+| `DB_USERNAME` / `DB_PASSWORD` | `root` / `root` | Database credentials |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka brokers |
 | `JWT_JWK_SET_URI` | `http://localhost:8081/.well-known/jwks.json` | Auth service JWKS endpoint |
 | `PRODUCT_VALIDATION_ENABLED` | `false` | Enables direct Product Service validation |
