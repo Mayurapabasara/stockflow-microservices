@@ -1,6 +1,25 @@
-# StockFlow Microservices
+# StockFlow
 
-StockFlow is an inventory and supply-chain application built with Spring Boot, React, MySQL 8, and Kafka.
+StockFlow is an inventory and supply-chain management platform built as a Maven/React monorepo. The system uses Spring Boot microservices, MySQL 8, Kafka, Spring Cloud Gateway, and Eureka service discovery.
+
+## Architecture
+
+```text
+React frontend ──HTTP──> API Gateway ──> Eureka-registered services
+                                      ├── Auth
+                                      ├── Product
+                                      ├── Inventory
+                                      ├── Supplier
+                                      ├── Purchase
+                                      ├── Sales
+                                      ├── Notification
+                                      └── Reporting
+
+Services ──events──> Kafka
+Each domain service ──> its own MySQL database
+```
+
+The eight domain services own separate databases. Flyway applies each service's schema migrations during startup. Kafka carries product, inventory, purchase, sales, and reporting events between services.
 
 ## Run the complete local stack
 
@@ -11,7 +30,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The first startup builds the frontend and eleven Spring Boot containers, initializes the eight MySQL databases, starts Kafka in local KRaft mode, applies each service's Flyway migrations, and then exposes the application.
+On first startup, Compose builds the frontend and eleven Spring Boot containers, initializes the eight MySQL databases, starts Kafka in local KRaft mode, and applies Flyway migrations.
 
 - Frontend: <http://localhost:3000>
 - API Gateway: <http://localhost:8080>
@@ -20,36 +39,37 @@ The first startup builds the frontend and eleven Spring Boot containers, initial
 - MySQL: `localhost:3306`
 - Kafka: `localhost:9092`
 
-Keep the Compose process running in that terminal. To stop containers while keeping database data, press `Ctrl+C` and run `docker compose down`. The MySQL volume persists across restarts.
+Keep Compose running while using StockFlow. To stop containers while keeping database contents, press `Ctrl+C` and run `docker compose down`. The MySQL volume persists across restarts.
 
-To follow service startup or inspect a single service:
+Inspect service status and logs with:
 
 ```bash
 docker compose ps
 docker compose logs -f auth-service product-service inventory-service
 ```
 
-To rebuild after changing a service:
+Rebuild a service after changing its source with `docker compose up --build -d product-service` (replace the service name as needed).
 
-```bash
-docker compose up --build -d product-service
-```
+The database initialization script runs only when Compose creates a new `mysql-data` volume. To discard local database contents and initialize from scratch, run `docker compose down --volumes`, then `docker compose up --build`. Removing the volume permanently deletes that local database data.
 
-The database initialization script runs only when Compose creates a new `mysql-data` volume. To discard local database contents and initialize from scratch, run `docker compose down --volumes` and then `docker compose up --build`. The volume removal permanently deletes the data in that local Compose database.
+The example passwords in `.env.example` are for local development only. Change them before exposing the stack outside your machine. If no JWT key pair is configured, Auth generates an ephemeral signing key; tokens become invalid if its container is recreated.
 
-The default passwords in `.env.example` are for local development only. Change them before exposing the stack outside your machine. Auth generates an ephemeral signing key when no JWT key pair is configured; tokens become invalid if the Auth container is recreated.
+## Local development without Compose-built services
+
+You can start the backing dependencies with `docker compose up -d mysql kafka`, then run an individual Spring service from its directory with `./mvnw spring-boot:run`. Start discovery and the API Gateway as well when service discovery and frontend API calls are needed. Run the frontend separately with `cd frontend && npm ci && npm run dev`; Vite serves it at <http://localhost:5173>.
 
 ## Database design
 
-Each of the eight domain services owns its own MySQL database and Flyway migrations. See [Database Design](docs/database/database-design.md) for table responsibilities, relationships, and initialization details.
+See [Database Design](docs/database/database-design.md) for database ownership, table relationships, MySQL types, and Flyway initialization details.
 
-## Run frontend checks
+## Build and verify
 
 ```bash
+./mvnw verify
 cd frontend
 npm ci
 npm run lint
 npm run build
 ```
 
-Individual Spring services can also be built and verified from their directories with `./mvnw verify`. The full local stack is described in [deployment/azure/README.md](deployment/azure/README.md) for the Azure deployment path.
+Individual service READMEs contain service-specific configuration. Azure deployment resources and instructions are under [deployment/azure](deployment/azure/README.md).
