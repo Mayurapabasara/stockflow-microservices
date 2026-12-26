@@ -4,14 +4,14 @@ The StockFlow operations console is a React and TypeScript single-page applicati
 
 ## Development
 
-The frontend calls the API Gateway, not individual services. Copy `.env.example` to `.env` if the gateway is not running at the default URL.
+The frontend calls the API Gateway, not individual services. In development, requests to `/api` are proxied to `http://localhost:8080`, so the browser uses the same origin as Vite. Copy `.env.example` to `.env` only if the gateway uses a different host or port.
 
 ```sh
 npm install
 npm run dev
 ```
 
-The default development URL is `http://localhost:5173`; the default API URL is `http://localhost:8080`. Run `npm run build` for a type-checked production build and `npm run lint` for static checks.
+The default development URL is `http://localhost:5173`. Start the backend stack with `docker compose up --build` from the repository root; the Compose frontend is also available at `http://localhost:3000`. Run `npm run build` for a type-checked production build and `npm run lint` for static checks.
 
 Authentication tokens are stored in `sessionStorage` and refreshed once after an unauthorized response. Closing the browser session clears them. Administrative actions are hidden or route-protected for non-admin users, while the backend remains the source of truth for authorization.
 
